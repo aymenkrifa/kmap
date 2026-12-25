@@ -1,0 +1,47 @@
+# kmap
+
+> Maps the service names you actually say onto the Kubernetes workloads they actually run, across every cluster.
+
+`kmap logs api` tails the right deployment whether `api` is `api-server` on your laptop, `backend` in staging, or `api-gateway` in the `backend` namespace in production. It shells out to `kubectl` — or to whatever wrapper you already use — so there is no new client, no new credentials, and nothing to authenticate.
+
+## Install
+
+```
+curl -LsSf https://kmap.aymenkrifa.com/install.sh | sh
+```
+
+Fetches the right binary for your machine and verifies it against the published checksum. Linux and macOS, amd64 and arm64. Also installable with Go 1.26+: `go install github.com/aymenkrifa/kmap@latest`.
+
+## Quick start
+
+```
+kmap init                 # writes a starter config from your kubeconfig
+$EDITOR ~/.config/kmap/config.yaml
+kmap config validate      # every problem at once, with line numbers
+kmap pods
+```
+
+## Commands
+
+- `kmap pods` — one table per alias, grouped so each namespace costs one `get pods` call. An empty row explains itself: `scaled to 0`, `no pods`, `not deployed`, or `selector missed` (deployment has ready replicas but none carry the labels the selector asked for), instead of one grey "absent". `-w`/`--watch` refreshes in place.
+- `kmap logs` — follow one or several aliases at once, each line colour-labelled by service. `-j` pretty-prints structured JSON log lines and colours the level and any HTTP status code; non-JSON lines pass through untouched.
+- `kmap docs` — print or open (`--open`) every documented service's URL, built from that service's ingress origin. `kmap docs discover` probes each service's ingress for the usual documentation paths (FastAPI, NestJS, springdoc, Swagger UI) and reports what answered — `unreachable`, `no ingress`, `not serving (503)`, or a real path; `--write` records discovered paths back into the config.
+- `kmap config validate` / `kmap config show` — check the file and report every problem with line numbers, or print the config as kmap understands it with defaults applied.
+- `kmap init` — generate a starter config from your kubeconfig.
+- `kmap completion zsh|bash|fish` — shell completion.
+
+Every command takes the same shape: an optional environment, then aliases, then anything to hand to `kubectl` verbatim (e.g. `kmap pods api -l tier=web`).
+
+## Configuration
+
+One YAML file (`~/.config/kmap/config.yaml` by default). Environments are reached either via `context:` (runs `kubectl --context ...`) or `command:` (any argv prefix — a wrapper script, not necessarily kubectl). Aliases can be a bare workload name, an object with `workload`/`docs`/`selector`, or a map keyed by environment for a different workload per cluster. See [`config.example.yaml`](https://github.com/aymenkrifa/kmap/blob/main/config.example.yaml) for a fully commented file.
+
+## Why not k9s
+
+k9s shows the whole cluster. kmap shows only your services, under your own names — a terminal command rather than a TUI to enter and leave, and the output pipes cleanly (colour and hyperlinks only emit to a real terminal, never when `NO_COLOR` is set).
+
+## Links
+
+- Docs: https://kmap.aymenkrifa.com
+- GitHub: https://github.com/aymenkrifa/kmap
+- Author: https://aymenkrifa.com
